@@ -265,9 +265,12 @@ public class ArchetypeGenerationRequest {
         return localRepository;
     }
 
+    /**
+     * @deprecated use {@link #getRepositorySession()} and {@link RepositorySystemSession#getLocalRepository()}
+     */
+    @Deprecated
     public ArchetypeGenerationRequest setLocalRepository(ArtifactRepository localRepository) {
         this.localRepository = localRepository;
-
         return this;
     }
 
@@ -320,10 +323,13 @@ public class ArchetypeGenerationRequest {
         return remoteArtifactRepositories;
     }
 
+    /**
+     * @deprecated please use {@link #getRemoteRepositories()}
+     */
+    @Deprecated
     public ArchetypeGenerationRequest setRemoteArtifactRepositories(
             List<ArtifactRepository> remoteArtifactRepositories) {
         this.remoteArtifactRepositories = remoteArtifactRepositories;
-
         return this;
     }
 
