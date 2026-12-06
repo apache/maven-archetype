@@ -64,6 +64,7 @@ import org.apache.maven.model.Dependency;
 import org.apache.maven.model.Extension;
 import org.apache.maven.model.Model;
 import org.apache.maven.model.Plugin;
+import org.apache.maven.model.PluginManagement;
 import org.apache.maven.model.Profile;
 import org.apache.maven.model.Resource;
 import org.apache.maven.project.MavenProject;
@@ -435,6 +436,18 @@ public class FilesetArchetypeCreator implements ArchetypeCreator {
         extension.setArtifactId("archetype-packaging");
         extension.setVersion(getArchetypeVersion());
         model.getBuild().addExtension(extension);
+
+        // maven-resources-plugin's default excludes drop .gitignore; keep what create-from-project copied
+        Xpp3Dom addDefaultExcludes = new Xpp3Dom("addDefaultExcludes");
+        addDefaultExcludes.setValue("false");
+        Xpp3Dom configuration = new Xpp3Dom("configuration");
+        configuration.addChild(addDefaultExcludes);
+        Plugin resourcesPlugin = new Plugin();
+        resourcesPlugin.setArtifactId("maven-resources-plugin");
+        resourcesPlugin.setConfiguration(configuration);
+        PluginManagement pluginManagement = new PluginManagement();
+        pluginManagement.addPlugin(resourcesPlugin);
+        model.getBuild().setPluginManagement(pluginManagement);
 
         LOGGER.debug("Creating archetype's pom");
 
