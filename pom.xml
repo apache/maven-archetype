@@ -237,7 +237,6 @@
               <exclude>**/XMLOutputter.java</exclude>
               <!-- disable test directories -->
               <exclude>**/src/it/**/goal.txt</exclude>
-              <exclude>.repository/**</exclude>
               <!-- for CI -->
               <!-- Used by JEnv -->
               <exclude>.java-version</exclude>

@@ -172,20 +172,6 @@
   </dependencies>
 
   <build>
-    <pluginManagement>
-      <plugins>
-        <plugin>
-          <groupId>org.apache.rat</groupId>
-          <artifactId>apache-rat-plugin</artifactId>
-          <configuration>
-            <inputExcludes combine.children="append">
-              <exclude>**/src/it/projects/**/.checkstyle</exclude>
-              <exclude>**/src/it/projects/**/.classpath</exclude>
-            </inputExcludes>
-          </configuration>
-        </plugin>
-      </plugins>
-    </pluginManagement>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
