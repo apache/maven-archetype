@@ -25,6 +25,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -64,31 +66,31 @@ public class FilesetArchetypeCreatorTest {
     public void testExcludePatternsSkipDirectoryByPrefixPattern() throws Exception {
         Archetype archetype = create("exclude-patterns");
 
-        assertFalse(archetype.file(".toexclude/dummy.file").exists());
-        assertTrue(archetype.file("nottoexclude/dummy.file").exists());
+        assertFalse(Files.exists(archetype.file(".toexclude/dummy.file")));
+        assertTrue(Files.exists(archetype.file("nottoexclude/dummy.file")));
     }
 
     @Test
     public void testExcludePatternsSkipDirectoryAtAnyDepth() throws Exception {
         Archetype archetype = create("exclude-patterns-2");
 
-        assertFalse(archetype.file(".sonar/file.txt").exists());
-        assertFalse(archetype.file("folder/.sonar/file.txt").exists());
-        assertTrue(archetype.file("folder/file.txt").exists());
+        assertFalse(Files.exists(archetype.file(".sonar/file.txt")));
+        assertFalse(Files.exists(archetype.file("folder/.sonar/file.txt")));
+        assertTrue(Files.exists(archetype.file("folder/file.txt")));
     }
 
     @Test
     public void testSourceFileWithoutExtensionIsIncluded() throws Exception {
         Archetype archetype = create("include-file-with-no-extension");
 
-        assertTrue(archetype.file("src/main/csharp/filewithnoextension").exists());
+        assertTrue(Files.exists(archetype.file("src/main/csharp/filewithnoextension")));
     }
 
     @Test
     public void testResourceFileWithoutExtensionIsIncluded() throws Exception {
         Archetype archetype = create("include-resource-file-with-no-extension");
 
-        assertTrue(archetype.file("res/txt/filewithnoextension").exists());
+        assertTrue(Files.exists(archetype.file("res/txt/filewithnoextension")));
     }
 
     @Test
@@ -282,34 +284,32 @@ public class FilesetArchetypeCreatorTest {
     public void testFileWithoutKnownExtensionIsCopied() throws Exception {
         Archetype archetype = create("create-5");
 
-        assertTrue(archetype.file("dummy.file").exists());
+        assertTrue(Files.exists(archetype.file("dummy.file")));
     }
 
     @Test
     public void testArtifactIdInDirectoryNameIsReplaced() throws Exception {
         Archetype archetype = create("create-6");
 
-        assertTrue(
-                archetype.file("src/main/webapp/resources/__artifactId__/a.jsp").exists());
-        assertTrue(
-                archetype.file("src/main/webapp/resources/__artifactId__/a.gif").exists());
+        assertTrue(Files.exists(archetype.file("src/main/webapp/resources/__artifactId__/a.jsp")));
+        assertTrue(Files.exists(archetype.file("src/main/webapp/resources/__artifactId__/a.gif")));
     }
 
     /**
      * Creates the archetype of the project like the create-from-project goal does, without building it.
      */
     private Archetype create(String project) throws Exception {
-        File projectDirectory = new File(getBasedir(), "target/test-classes/projects/fileset/" + project);
-        File pomFile = new File(projectDirectory, "pom.xml");
+        Path projectDirectory = Paths.get(getBasedir(), "target/test-classes/projects/fileset/" + project);
+        Path pomFile = projectDirectory.resolve("pom.xml");
         Model model;
-        try (InputStream in = Files.newInputStream(pomFile.toPath())) {
+        try (InputStream in = Files.newInputStream(pomFile)) {
             model = new MavenXpp3Reader().read(in);
         }
         MavenProject mavenProject = new MavenProject(model);
-        mavenProject.setFile(pomFile);
+        mavenProject.setFile(pomFile.toFile());
 
         Properties properties = new Properties();
-        try (InputStream in = Files.newInputStream(new File(projectDirectory, "archetype.properties").toPath())) {
+        try (InputStream in = Files.newInputStream(projectDirectory.resolve("archetype.properties"))) {
             properties.load(in);
         }
 
@@ -332,7 +332,7 @@ public class FilesetArchetypeCreatorTest {
         ArchetypeCreationResult result = new ArchetypeCreationResult();
         creator.createArchetype(request, result);
         assertNull(result.getCause(), () -> "Archetype wasn't created successfully: " + result.getCause());
-        return new Archetype(outputDirectory);
+        return new Archetype(outputDirectory.toPath());
     }
 
     private static List<String> list(String commaSeparated, List<String> defaults) {
@@ -344,27 +344,26 @@ public class FilesetArchetypeCreatorTest {
 
     /** The files of a created archetype. */
     private static final class Archetype {
-        private final File resources;
+        private final Path resources;
 
-        Archetype(File outputDirectory) {
-            this.resources = new File(outputDirectory, "src/main/resources");
+        Archetype(Path outputDirectory) {
+            this.resources = outputDirectory.resolve("src/main/resources");
         }
 
-        File file(String path) {
-            return new File(resources, Constants.ARCHETYPE_RESOURCES + "/" + path);
+        Path file(String path) {
+            return resources.resolve(Constants.ARCHETYPE_RESOURCES + "/" + path);
         }
 
         /** The content of a file that must exist in the archetype's template. */
         String text(String path) throws IOException {
-            File file = file(path);
-            assertTrue(file.exists(), () -> file + " is missing from the archetype");
-            return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+            Path file = file(path);
+            assertTrue(Files.exists(file), () -> file + " is missing from the archetype");
+            return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
         }
 
         String descriptor() throws IOException {
             return new String(
-                    Files.readAllBytes(new File(resources, Constants.ARCHETYPE_DESCRIPTOR).toPath()),
-                    StandardCharsets.UTF_8);
+                    Files.readAllBytes(resources.resolve(Constants.ARCHETYPE_DESCRIPTOR)), StandardCharsets.UTF_8);
         }
     }
 }
