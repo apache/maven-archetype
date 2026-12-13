@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -31,6 +32,7 @@ import org.apache.maven.archetype.exception.InvalidPackaging;
 import org.apache.maven.model.Dependency;
 import org.apache.maven.model.Model;
 import org.apache.maven.model.Profile;
+import org.apache.maven.model.io.xpp3.MavenXpp3Reader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -93,13 +95,12 @@ public class TestPomManager {
 
         new DefaultPomManager().mergePoms(existing.toFile(), temporary.toFile());
 
-        Model merged = new org.apache.maven.model.io.xpp3.MavenXpp3Reader()
-                .read(Files.newBufferedReader(existing, StandardCharsets.UTF_8));
+        Model merged = new MavenXpp3Reader().read(Files.newBufferedReader(existing, StandardCharsets.UTF_8));
         List<String> actual = new ArrayList<>();
         for (Dependency dependency : merged.getDependencies()) {
             actual.add(dependency.getArtifactId());
         }
-        assertEquals(java.util.Arrays.asList(artifactIds), actual);
+        assertEquals(Arrays.asList(artifactIds), actual);
     }
 
     @Test
@@ -118,8 +119,7 @@ public class TestPomManager {
 
         new DefaultPomManager().mergePoms(existing.toFile(), temporary.toFile());
 
-        Model merged = new org.apache.maven.model.io.xpp3.MavenXpp3Reader()
-                .read(Files.newBufferedReader(existing, StandardCharsets.UTF_8));
+        Model merged = new MavenXpp3Reader().read(Files.newBufferedReader(existing, StandardCharsets.UTF_8));
         Profile mergedProfile = merged.getProfiles().get(0);
         assertEquals("value", mergedProfile.getProperties().getProperty("sample.property"));
     }

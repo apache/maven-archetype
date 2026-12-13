@@ -26,6 +26,7 @@ package org.apache.maven.archetype.common;
 // - Imported classes and packages -/
 // ---------------------------------/
 
+import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
@@ -125,7 +126,7 @@ public class MavenJDOMWriter {
      * @deprecated
      */
     @Deprecated
-    public void write(Model project, Document document, OutputStream stream) throws java.io.IOException {
+    public void write(Model project, Document document, OutputStream stream) throws IOException {
         updateModel(project, new Counter(0), document.getRootElement());
 
         XMLOutputter outputter = new XMLOutputter();
@@ -140,7 +141,7 @@ public class MavenJDOMWriter {
      * @param writer
      * @param document
      */
-    public void write(Model project, Document document, OutputStreamWriter writer) throws java.io.IOException {
+    public void write(Model project, Document document, OutputStreamWriter writer) throws IOException {
         Format format = Format.getRawFormat().setEncoding(writer.getEncoding()).setLineSeparator(LS);
         write(project, document, writer, format);
     } // -- void write(Model, Document, OutputStreamWriter)
@@ -153,7 +154,7 @@ public class MavenJDOMWriter {
      * @param writer
      * @param document
      */
-    public void write(Model project, Document document, Writer writer, Format jdomFormat) throws java.io.IOException {
+    public void write(Model project, Document document, Writer writer, Format jdomFormat) throws IOException {
         updateModel(project, new Counter(0), document.getRootElement());
 
         XMLOutputter outputter = new XMLOutputter();
@@ -617,7 +618,7 @@ public class MavenJDOMWriter {
      * @param parent
      */
     protected void iterateMailingList(
-            Counter counter, Element parent, java.util.Collection list, String parentTag, String childTag) {
+            Counter counter, Element parent, Collection list, String parentTag, String childTag) {
         boolean shouldExist = (list != null) && (!list.isEmpty());
         Element element = updateElement(counter, parent, parentTag, shouldExist);
         if (shouldExist) {
@@ -664,7 +665,7 @@ public class MavenJDOMWriter {
      * @param parent
      */
     protected void iterateNotifier(
-            Counter counter, Element parent, java.util.Collection list, String parentTag, String childTag) {
+            Counter counter, Element parent, Collection list, String parentTag, String childTag) {
         boolean shouldExist = (list != null) && (!list.isEmpty());
         Element element = updateElement(counter, parent, parentTag, shouldExist);
         if (shouldExist) {
@@ -710,8 +711,7 @@ public class MavenJDOMWriter {
      * @param list
      * @param parent
      */
-    protected void iteratePlugin(
-            Counter counter, Element parent, java.util.Collection list, String parentTag, String childTag) {
+    protected void iteratePlugin(Counter counter, Element parent, Collection list, String parentTag, String childTag) {
         boolean shouldExist = (list != null) && (!list.isEmpty());
         Element element = updateElement(counter, parent, parentTag, shouldExist);
         if (shouldExist) {
@@ -758,7 +758,7 @@ public class MavenJDOMWriter {
      * @param parent
      */
     protected void iteratePluginExecution(
-            Counter counter, Element parent, java.util.Collection list, String parentTag, String childTag) {
+            Counter counter, Element parent, Collection list, String parentTag, String childTag) {
         boolean shouldExist = (list != null) && (!list.isEmpty());
         Element element = updateElement(counter, parent, parentTag, shouldExist);
         if (shouldExist) {
@@ -804,8 +804,7 @@ public class MavenJDOMWriter {
      * @param list
      * @param parent
      */
-    protected void iterateProfile(
-            Counter counter, Element parent, java.util.Collection list, String parentTag, String childTag) {
+    protected void iterateProfile(Counter counter, Element parent, Collection list, String parentTag, String childTag) {
         boolean shouldExist = (list != null) && (!list.isEmpty());
         Element element = updateElement(counter, parent, parentTag, shouldExist);
         if (shouldExist) {
@@ -852,7 +851,7 @@ public class MavenJDOMWriter {
      * @param parent
      */
     protected void iterateReportPlugin(
-            Counter counter, Element parent, java.util.Collection list, String parentTag, String childTag) {
+            Counter counter, Element parent, Collection list, String parentTag, String childTag) {
         boolean shouldExist = (list != null) && (!list.isEmpty());
         Element element = updateElement(counter, parent, parentTag, shouldExist);
         if (shouldExist) {
@@ -899,7 +898,7 @@ public class MavenJDOMWriter {
      * @param parent
      */
     protected void iterateReportSet(
-            Counter counter, Element parent, java.util.Collection list, String parentTag, String childTag) {
+            Counter counter, Element parent, Collection list, String parentTag, String childTag) {
         boolean shouldExist = (list != null) && (!list.isEmpty());
         Element element = updateElement(counter, parent, parentTag, shouldExist);
         if (shouldExist) {
@@ -946,7 +945,7 @@ public class MavenJDOMWriter {
      * @param parent
      */
     protected void iterateRepository(
-            Counter counter, Element parent, java.util.Collection list, String parentTag, String childTag) {
+            Counter counter, Element parent, Collection list, String parentTag, String childTag) {
         boolean shouldExist = (list != null) && (!list.isEmpty());
         Element element = updateElement(counter, parent, parentTag, shouldExist);
         if (shouldExist) {
@@ -993,7 +992,7 @@ public class MavenJDOMWriter {
      * @param parent
      */
     protected void iterateResource(
-            Counter counter, Element parent, java.util.Collection list, String parentTag, String childTag) {
+            Counter counter, Element parent, Collection list, String parentTag, String childTag) {
         boolean shouldExist = (list != null) && (!list.isEmpty());
         Element element = updateElement(counter, parent, parentTag, shouldExist);
         if (shouldExist) {

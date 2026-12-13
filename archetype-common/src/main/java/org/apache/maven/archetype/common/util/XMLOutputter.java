@@ -78,6 +78,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.StringWriter;
+import java.io.UnsupportedEncodingException;
 import java.io.Writer;
 import java.util.List;
 
@@ -344,12 +345,12 @@ public class XMLOutputter implements Cloneable {
      * Get an OutputStreamWriter, using prefered encoding
      * (see {@link Format#setEncoding}).
      */
-    private Writer makeWriter(OutputStream out) throws java.io.UnsupportedEncodingException {
+    private Writer makeWriter(OutputStream out) throws UnsupportedEncodingException {
         return makeWriter(out, userFormat.encoding);
     }
 
     /** Get an OutputStreamWriter, use specified encoding. */
-    private static Writer makeWriter(OutputStream out, String enc) throws java.io.UnsupportedEncodingException {
+    private static Writer makeWriter(OutputStream out, String enc) throws UnsupportedEncodingException {
         return new BufferedWriter((new OutputStreamWriter(new BufferedOutputStream(out), enc)));
     }
 
@@ -1437,7 +1438,7 @@ public class XMLOutputter implements Cloneable {
         // thrown.
         try {
             return super.clone();
-        } catch (java.lang.CloneNotSupportedException e) {
+        } catch (CloneNotSupportedException e) {
             // even though this should never ever happen, it's still
             // possible to fool Java into throwing a
             // CloneNotSupportedException.  If that happens, we
