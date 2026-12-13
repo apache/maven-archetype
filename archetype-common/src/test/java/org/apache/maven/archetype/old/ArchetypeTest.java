@@ -21,12 +21,15 @@ package org.apache.maven.archetype.old;
 import javax.inject.Inject;
 
 import java.io.File;
-import java.io.FileReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.charset.Charset;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -174,7 +177,8 @@ public class ArchetypeTest {
         File artifactDir = getTestFile("target", (String) parameters.get("artifactId"));
         File pomFile = getTestFile(artifactDir.getAbsolutePath(), OldArchetype.ARCHETYPE_POM);
 
-        try (FileReader pomReader = new FileReader(pomFile)) {
+        try (Reader pomReader =
+                new InputStreamReader(Files.newInputStream(pomFile.toPath()), Charset.defaultCharset())) {
             MavenXpp3Reader reader = new MavenXpp3Reader();
 
             generatedModel = reader.read(pomReader);

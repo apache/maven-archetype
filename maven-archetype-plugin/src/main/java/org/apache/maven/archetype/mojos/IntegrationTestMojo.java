@@ -34,7 +34,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -346,9 +346,9 @@ public class IntegrationTestMojo extends AbstractMojo {
 
         // same elements with the same cardinalities, regardless of order
         List<String> sortedReferenceFiles = new ArrayList<>(referenceFiles);
-        Collections.sort(sortedReferenceFiles);
+        sortedReferenceFiles.sort(Comparator.naturalOrder());
         List<String> sortedActualFiles = new ArrayList<>(actualFiles);
-        Collections.sort(sortedActualFiles);
+        sortedActualFiles.sort(Comparator.naturalOrder());
         boolean fileNamesEquals = sortedReferenceFiles.equals(sortedActualFiles);
 
         if (!fileNamesEquals) {
