@@ -38,8 +38,10 @@ package org.apache.maven.archetype.source;
 import javax.inject.Inject;
 
 import java.io.File;
-import java.io.FileWriter;
+import java.io.OutputStreamWriter;
 import java.io.Writer;
+import java.nio.charset.Charset;
+import java.nio.file.Files;
 
 import org.apache.maven.archetype.ArchetypeManager;
 import org.apache.maven.archetype.catalog.Archetype;
@@ -80,7 +82,8 @@ public class LocalCatalogArchetypeDataSourceTest {
 
         File catalogFile = new File(catalogDirectory, "archetype-catalog.xml");
         ArchetypeCatalogXpp3Writer catalogWriter = new ArchetypeCatalogXpp3Writer();
-        try (Writer writer = new FileWriter(catalogFile)) {
+        try (Writer writer =
+                new OutputStreamWriter(Files.newOutputStream(catalogFile.toPath()), Charset.defaultCharset())) {
             catalogWriter.write(writer, catalog);
         }
     }

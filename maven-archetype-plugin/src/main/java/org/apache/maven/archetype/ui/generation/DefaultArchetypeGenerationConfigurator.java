@@ -158,7 +158,7 @@ public class DefaultArchetypeGenerationConfigurator implements ArchetypeGenerati
         }
 
         List<String> propertiesRequired = archetypeConfiguration.getRequiredProperties();
-        Collections.sort(propertiesRequired, new RequiredPropertyComparator(archetypeConfiguration));
+        propertiesRequired.sort(new RequiredPropertyComparator(archetypeConfiguration));
 
         Context context = new VelocityContext();
         if (interactiveMode.booleanValue()) {
