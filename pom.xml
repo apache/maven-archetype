@@ -38,8 +38,8 @@ under the License.
   <name>Maven Archetype Parent</name>
 
   <issueManagement>
-    <system>jira</system>
-    <url>http://jira.codehaus.org/browse/ARCHETYPE</url>
+    <system>GitHub</system>
+    <url>https://github.com/apache/maven-archetype/issues</url>
   </issueManagement>
 
   <modules>
