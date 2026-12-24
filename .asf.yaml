@@ -27,7 +27,6 @@ github:
     - hacktoberfest
   protected_branches:
     master: { }
-    archetype-1.0.x: { }
   pull_requests:
     del_branch_on_merge: true
   enabled_merge_buttons:
