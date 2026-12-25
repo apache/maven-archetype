@@ -75,18 +75,19 @@ class BuildLog implements AutoCloseable {
 
             @Override
             public void write(int b) {
-                stream.write(b);
-                if (b == '\n') {
-                    mirrorLine();
-                } else if (b != '\r') {
-                    line.write(b);
-                }
+                write(new byte[] {(byte) b}, 0, 1);
             }
 
             @Override
             public void write(byte[] b, int off, int len) {
+                // the log file has no buffer, so write to it only once
+                stream.write(b, off, len);
                 for (int i = off; i < off + len; i++) {
-                    write(b[i]);
+                    if (b[i] == '\n') {
+                        mirrorLine();
+                    } else if (b[i] != '\r') {
+                        line.write(b[i]);
+                    }
                 }
             }
 
