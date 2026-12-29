@@ -91,6 +91,11 @@ import org.codehaus.plexus.util.StringUtils;
  * or add copyright notices to the Velocity templates, or add more complex elements to the archetype metadata file.
  * </p>
  * <p>
+ * Files that usually hold a developer's own credentials are not copied: <code>.env</code>, <code>.env.local</code>,
+ * <code>.env.*.local</code>, <code>.netrc</code>, <code>_netrc</code>, <code>.git-credentials</code> and
+ * <code>.pypirc</code>. The goal logs a warning for each of them.
+ * </p>
+ * <p>
  * This goal also generates a simple integration-test that exercises the generated archetype.
  * </p>
  *
