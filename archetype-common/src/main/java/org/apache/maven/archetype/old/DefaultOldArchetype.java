@@ -555,9 +555,22 @@ public class DefaultOldArchetype implements OldArchetype {
         processTemplate(outputDirectory, context, template, descriptor, packageInFileName, packageName, null);
     }
 
-    private String getOutputDirectory(String outputDirectory, String testResourceDirectory) {
-        return outputDirectory
+    private String getOutputDirectory(String outputDirectory, String testResourceDirectory)
+            throws ArchetypeTemplateProcessingException {
+        String directory = outputDirectory
                 + (testResourceDirectory.startsWith("/") ? testResourceDirectory : "/" + testResourceDirectory);
+        checkInside(outputDirectory, new File(directory));
+        return directory;
+    }
+
+    private static void checkInside(String outputDirectory, File file) throws ArchetypeTemplateProcessingException {
+        if (!file.toPath()
+                .toAbsolutePath()
+                .normalize()
+                .startsWith(new File(outputDirectory).toPath().toAbsolutePath().normalize())) {
+            throw new ArchetypeTemplateProcessingException(
+                    "The archetype generates '" + file + "' outside the project directory '" + outputDirectory + "'");
+        }
     }
 
     // ----------------------------------------------------------------------
@@ -683,6 +696,8 @@ public class DefaultOldArchetype implements OldArchetype {
         } else {
             f = new File(outputDirectory, template);
         }
+
+        checkInside(outputDirectory, f);
 
         if (!f.getParentFile().exists()) {
             f.getParentFile().mkdirs();

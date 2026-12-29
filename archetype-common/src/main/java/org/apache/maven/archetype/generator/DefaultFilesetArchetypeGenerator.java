@@ -167,6 +167,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
                             "",
                             context,
                             packageName,
+                            outputDirectoryFile,
                             outputDirectoryFile);
                 } else {
                     if (basedirPom.exists()) {
@@ -179,6 +180,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
                                 "",
                                 context,
                                 packageName,
+                                new File(request.getOutputDirectory()),
                                 new File(request.getOutputDirectory()));
                     } else {
                         processPom(context, pom, "");
@@ -190,6 +192,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
                                 "",
                                 context,
                                 packageName,
+                                outputDirectoryFile,
                                 outputDirectoryFile);
                     }
                 }
@@ -218,6 +221,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
                         archetypeZipFile,
                         "",
                         basedirPom,
+                        outputDirectoryFile,
                         outputDirectoryFile,
                         packageName,
                         archetypeDescriptor,
@@ -307,6 +311,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
             boolean packaged,
             String packageName,
             File outputDirectoryFile,
+            File rootDirectory,
             ZipFile archetypeZipFile,
             String moduleOffset,
             boolean failIfExists,
@@ -316,7 +321,14 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
 
         for (String template : fileSetResources) {
             File outputFile = getOutputFile(
-                    template, directory, outputDirectoryFile, packaged, packageName, moduleOffset, context);
+                    template,
+                    directory,
+                    outputDirectoryFile,
+                    rootDirectory,
+                    packaged,
+                    packageName,
+                    moduleOffset,
+                    context);
 
             if (copyFile(outputFile, template, failIfExists, archetypeZipFile)) {
                 count++;
@@ -334,14 +346,17 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
         return moduleOffset == null || moduleOffset.isEmpty() ? "/" : ("/" + moduleOffset + "/");
     }
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     private File getOutputFile(
             String template,
             String directory,
             File outputDirectoryFile,
+            File rootDirectory,
             boolean packaged,
             String packageName,
             String moduleOffset,
-            Context context) {
+            Context context)
+            throws IOException {
         // directory is only meaningful once the moduleOffset prefix has been accounted for, so the search
         // for it must not start before that point: a plain replaceOnce can otherwise match directory inside
         // moduleOffset itself (e.g. fileSet directory "api" found inside module directory "foo-openapi"),
@@ -358,7 +373,26 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
 
         outputFileName = replaceFilenameTokens(outputFileName, context);
 
-        return new File(outputDirectoryFile, outputFileName);
+        return checkInside(rootDirectory, new File(outputDirectoryFile, outputFileName));
+    }
+
+    /**
+     * Checks that a file or directory to generate lies inside the generated project.
+     *
+     * @param rootDirectory the root directory of the generated project
+     * @param file          the file or directory to generate
+     * @return the file
+     * @throws IOException if the file is outside the root directory
+     */
+    private static File checkInside(File rootDirectory, File file) throws IOException {
+        if (!file.toPath()
+                .toAbsolutePath()
+                .normalize()
+                .startsWith(rootDirectory.toPath().toAbsolutePath().normalize())) {
+            throw new IOException(
+                    "The archetype generates '" + file + "' outside the project directory '" + rootDirectory + "'");
+        }
+        return file;
     }
 
     /**
@@ -471,6 +505,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
         }
     }
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     private void processArchetypeTemplates(
             AbstractArchetypeDescriptor archetypeDescriptor,
             List<String> archetypeResources,
@@ -478,11 +513,13 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
             String moduleOffset,
             Context context,
             String packageName,
-            File outputDirectoryFile)
+            File outputDirectoryFile,
+            File rootDirectory)
             throws OutputFileExists, ArchetypeGenerationFailure, IOException {
         processTemplates(
                 packageName,
                 outputDirectoryFile,
+                rootDirectory,
                 context,
                 archetypeDescriptor,
                 archetypeResources,
@@ -491,6 +528,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
                 false);
     }
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     private void processArchetypeTemplatesWithWarning(
             ArchetypeDescriptor archetypeDescriptor,
             List<String> archetypeResources,
@@ -498,11 +536,13 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
             String moduleOffset,
             Context context,
             String packageName,
-            File outputDirectoryFile)
+            File outputDirectoryFile,
+            File rootDirectory)
             throws OutputFileExists, ArchetypeGenerationFailure, IOException {
         processTemplates(
                 packageName,
                 outputDirectoryFile,
+                rootDirectory,
                 context,
                 archetypeDescriptor,
                 archetypeResources,
@@ -519,6 +559,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
             String packageName,
             Context context,
             File outputDirectoryFile,
+            File rootDirectory,
             String moduleOffset,
             String archetypeEncoding,
             boolean failIfExists)
@@ -527,7 +568,14 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
 
         for (String template : fileSetResources) {
             File outputFile = getOutputFile(
-                    template, directory, outputDirectoryFile, packaged, packageName, moduleOffset, context);
+                    template,
+                    directory,
+                    outputDirectoryFile,
+                    rootDirectory,
+                    packaged,
+                    packageName,
+                    moduleOffset,
+                    context);
 
             if (processTemplate(
                     outputFile,
@@ -552,6 +600,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
             String moduleOffset,
             File basedirPom,
             File outputDirectoryFile,
+            final File rootDirectory,
             final String packageName,
             final AbstractArchetypeDescriptor archetypeDescriptor,
             final Context context)
@@ -574,6 +623,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
                 context,
                 packageName,
                 outputDirectoryFile,
+                rootDirectory,
                 basedirPom);
 
         String parentArtifactId = (String) context.get(Constants.PARENT_ARTIFACT_ID);
@@ -593,7 +643,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
             String modulePath = StringUtils.replace(project.getDir(), "__rootArtifactId__", rootArtifactId);
             modulePath = replaceFilenameTokens(modulePath, context);
 
-            File moduleOutputDirectoryFile = new File(outputDirectoryFile, modulePath);
+            File moduleOutputDirectoryFile = checkInside(rootDirectory, new File(outputDirectoryFile, modulePath));
 
             context.put(
                     Constants.ARTIFACT_ID, StringUtils.replace(project.getId(), "${rootArtifactId}", rootArtifactId));
@@ -611,6 +661,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
                             + StringUtils.replace(project.getDir(), "${rootArtifactId}", rootArtifactId),
                     pom,
                     moduleOutputDirectoryFile,
+                    rootDirectory,
                     packageName,
                     project,
                     context);
@@ -632,6 +683,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
             final Context context,
             final String packageName,
             final File outputDirectoryFile,
+            final File rootDirectory,
             final File basedirPom)
             throws XmlPullParserException, IOException, ParserConfigurationException, SAXException,
                     TransformerException, OutputFileExists, ArchetypeGenerationFailure, InvalidPackaging {
@@ -654,7 +706,8 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
                 moduleOffset,
                 context,
                 packageName,
-                outputDirectoryFile);
+                outputDirectoryFile,
+                rootDirectory);
     }
 
     private void processPom(Context context, File pom, String moduleOffset)
@@ -772,6 +825,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
     private void processTemplates(
             String packageName,
             File outputDirectoryFile,
+            File rootDirectory,
             Context context,
             AbstractArchetypeDescriptor archetypeDescriptor,
             List<String> archetypeResources,
@@ -809,6 +863,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
                             moduleOffset,
                             fileSet.getDirectory(),
                             outputDirectoryFile,
+                            rootDirectory,
                             fileSet.isPackaged(),
                             packageName,
                             moduleOffset,
@@ -826,6 +881,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
                         packageName,
                         context,
                         outputDirectoryFile,
+                        rootDirectory,
                         moduleOffset,
                         getEncoding(fileSet.getEncoding()),
                         failIfExists);
@@ -841,6 +897,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
                         fileSet.isPackaged(),
                         packageName,
                         outputDirectoryFile,
+                        rootDirectory,
                         archetypeZipFile,
                         moduleOffset,
                         failIfExists,
