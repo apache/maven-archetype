@@ -30,6 +30,7 @@ import java.io.OutputStream;
 import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -87,6 +88,16 @@ import org.slf4j.LoggerFactory;
 @Singleton
 public class FilesetArchetypeCreator implements ArchetypeCreator {
     private static final Logger LOGGER = LoggerFactory.getLogger(FilesetArchetypeCreator.class);
+    /** Files that hold credentials of the developer, not of the project. */
+    private static final List<String> CREDENTIAL_FILES = Collections.unmodifiableList(Arrays.asList(
+            "**/.env",
+            "**/.env.local",
+            "**/.env.*.local",
+            "**/.netrc",
+            "**/_netrc",
+            "**/.git-credentials",
+            "**/.pypirc"));
+
     private static final String DEFAULT_OUTPUT_DIRECTORY =
             "target" + File.separator + "generated-sources" + File.separator + "archetype";
 
@@ -277,6 +288,13 @@ public class FilesetArchetypeCreator implements ArchetypeCreator {
 
                 FileUtils.copyDirectoryStructure(
                         archetypeIntegrationTestInputFolder, archetypeIntegrationTestOutputFolder);
+                for (String credentialFile : FileUtils.getFileNames(
+                        archetypeIntegrationTestOutputFolder,
+                        PathUtils.convertPathForOS(String.join(",", CREDENTIAL_FILES)),
+                        null,
+                        true)) {
+                    Files.delete(Paths.get(credentialFile));
+                }
             }
             String postPhase = request.getPostPhase();
             if (postPhase != null && !postPhase.isEmpty()) {
@@ -811,7 +829,7 @@ public class FilesetArchetypeCreator implements ArchetypeCreator {
             scanner.setBasedir(basedir);
             scanner.setIncludes(concatenateToList(fileSet.getIncludes(), fileSet.getDirectory())
                     .toArray(new String[fileSet.getIncludes().size()]));
-            scanner.setExcludes(addLists(fileSet.getExcludes(), excludePatterns)
+            scanner.setExcludes(addLists(addLists(fileSet.getExcludes(), excludePatterns), CREDENTIAL_FILES)
                     .toArray(new String[fileSet.getExcludes().size()]));
             scanner.addDefaultExcludes();
             LOGGER.debug("Using fileset " + fileSet);
@@ -1351,7 +1369,18 @@ public class FilesetArchetypeCreator implements ArchetypeCreator {
             buff.append(',').append(excludePattern);
         }
 
-        String excludes = PathUtils.convertPathForOS(buff.toString());
+        String credentialFiles = String.join(",", CREDENTIAL_FILES);
+        List<String> skippedFiles = FileUtils.getFileNames(
+                basedir,
+                PathUtils.convertPathForOS(credentialFiles),
+                PathUtils.convertPathForOS(buff.toString()),
+                false);
+        for (String skippedFile : skippedFiles) {
+            LOGGER.warn("Not adding " + skippedFile + " to the archetype, because it can contain credentials.");
+        }
+
+        String excludes = PathUtils.convertPathForOS(
+                buff.append(',').append(credentialFiles).toString());
 
         List<String> fileNames = FileUtils.getFileNames(basedir, "**,.*,**/.*", excludes, false);
 

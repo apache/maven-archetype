@@ -295,6 +295,32 @@ public class FilesetArchetypeCreatorTest {
         assertTrue(Files.exists(archetype.file("src/main/webapp/resources/__artifactId__/a.gif")));
     }
 
+    @Test
+    public void testLocalCredentialFilesAreNotCopied() throws Exception {
+        // written here, because .env files are often ignored by a global .gitignore
+        Path project = Paths.get(getBasedir(), "target/test-classes/projects/fileset/credential-files");
+        Files.createDirectories(project.resolve("src/it/projects/basic"));
+        Files.write(project.resolve("src/it/projects/basic/goal.txt"), "verify".getBytes(StandardCharsets.UTF_8));
+        for (String name : Arrays.asList(
+                ".env", ".env.test.local", "config/.env", "config/.netrc", "src/it/projects/basic/.env")) {
+            Files.write(project.resolve(name), "PASSWORD=secret".getBytes(StandardCharsets.UTF_8));
+        }
+        Files.write(project.resolve(".env.example"), "PASSWORD=".getBytes(StandardCharsets.UTF_8));
+
+        Archetype archetype = create("credential-files");
+
+        assertFalse(Files.exists(archetype.file(".env")));
+        assertFalse(Files.exists(archetype.file(".env.test.local")));
+        assertFalse(Files.exists(archetype.file("config/.env")));
+        assertFalse(Files.exists(archetype.file("config/.netrc")));
+        assertTrue(Files.exists(archetype.file(".env.example")));
+        assertTrue(Files.exists(archetype.file("config/app.env")));
+        assertFalse(Files.exists(archetype.file("src/it/projects/basic/.env")));
+        Path integrationTest = archetype.file("../../../test/resources/projects/basic");
+        assertFalse(Files.exists(integrationTest.resolve(".env")));
+        assertTrue(Files.exists(integrationTest.resolve("goal.txt")));
+    }
+
     /**
      * Creates the archetype of the project like the create-from-project goal does, without building it.
      */
