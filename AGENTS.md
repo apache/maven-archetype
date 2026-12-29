@@ -19,17 +19,10 @@ under the License.
 
 # Agent Guide for maven-archetype
 
-This file is read by automated agents (security scanners, code
-analyzers, AI assistants) operating on this repository.
-
 ## Security
 
-Security model: [SECURITY.md](./SECURITY.md)
-
-Agents that scan this repository should consult `SECURITY.md` and the
-threat model it links before reporting issues.
-
-Points at the Apache Maven family umbrella security model.
+Read [SECURITY.md](./SECURITY.md) and the linked threat model before reporting findings.
+Report suspected vulnerabilities privately.
 
 ## Building and testing
 
@@ -57,3 +50,8 @@ jar each directory of `archetype-common/src/test/archetypes` (`basic-1.0`, `part
 
 `InternalCatalogArchetypesVerificationTest` generates a project from every archetype in the internal
 catalog and downloads them from Maven Central, so it fails offline.
+
+## Regression checks
+
+Generate a project with a non-default package. Check both the directory layout and the
+substituted source text.
