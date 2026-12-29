@@ -24,9 +24,16 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Properties;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 
 import org.apache.maven.archetype.ArchetypeGenerationRequest;
 import org.apache.maven.archetype.ArchetypeGenerationResult;
@@ -41,6 +48,7 @@ import org.eclipse.aether.DefaultRepositorySystemSession;
 import org.eclipse.aether.RepositorySystem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import static org.codehaus.plexus.testing.PlexusExtension.getBasedir;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -65,6 +73,9 @@ public class DefaultArchetypeGeneratorTest {
 
     private static final Archetype ARCHETYPE_FILESET_WITH_POSTCREATE_SCRIPT =
             new Archetype("archetypes", "fileset_with_postscript", "1.0");
+
+    private static final String POM = "<project><modelVersion>4.0.0</modelVersion><groupId>${groupId}</groupId>"
+            + "<artifactId>${artifactId}</artifactId><version>1</version><packaging>pom</packaging></project>";
 
     private static final Properties ADDITIONAL_PROPERTIES = new Properties();
 
@@ -369,6 +380,90 @@ public class DefaultArchetypeGeneratorTest {
 
         File templateFile = new File(projectDirectory, "src/main/java/file/value/package/ToDelete.java");
         assertFalse(templateFile.exists(), templateFile + " should have been removed (by post-generate.groovy script");
+    }
+
+    @Test
+    public void testFileOutsideProjectDirectory(@TempDir Path tempDir) throws Exception {
+        String descriptor = "<archetype-descriptor name='outside'><fileSets><fileSet><directory></directory>"
+                + "<includes><include>**/*.txt</include></includes></fileSet></fileSets></archetype-descriptor>";
+        Path archetype = createArchetype(
+                tempDir, "META-INF/maven/archetype-metadata.xml", descriptor, "archetype-resources/../outside.txt");
+
+        assertNotGenerated(tempDir, archetype, "outside.txt");
+    }
+
+    @Test
+    public void testModuleOutsideProjectDirectory(@TempDir Path tempDir) throws Exception {
+        String descriptor = "<archetype-descriptor name='outside'><modules>"
+                + "<module id='outside' dir='../outside' name='outside'/></modules></archetype-descriptor>";
+        Path archetype = createArchetype(
+                tempDir, "META-INF/maven/archetype-metadata.xml", descriptor, "archetype-resources/../outside/pom.xml");
+
+        assertNotGenerated(tempDir, archetype, "outside");
+    }
+
+    @Test
+    public void testFileOutsideProjectDirectoryOldArchetype(@TempDir Path tempDir) throws Exception {
+        String descriptor = "<archetype><id>outside</id><resources>"
+                + "<resource filtered='false'>../outside.txt</resource></resources></archetype>";
+        Path archetype = createArchetype(
+                tempDir, "META-INF/maven/archetype.xml", descriptor, "archetype-resources/../outside.txt");
+
+        assertNotGenerated(tempDir, archetype, "outside.txt");
+    }
+
+    @Test
+    public void testSourceDirectoryOutsideProjectDirectoryOldArchetype(@TempDir Path tempDir) throws Exception {
+        String pom = "<project><modelVersion>4.0.0</modelVersion><groupId>${groupId}</groupId>"
+                + "<artifactId>${artifactId}</artifactId><version>1</version>"
+                + "<build><sourceDirectory>../outside</sourceDirectory></build></project>";
+        Path archetype = createArchetype(
+                tempDir,
+                "META-INF/maven/archetype.xml",
+                "<archetype><id>outside</id></archetype>",
+                "archetype-resources/pom.xml",
+                pom);
+
+        assertNotGenerated(tempDir, archetype, "outside");
+    }
+
+    private static Path createArchetype(Path directory, String descriptorName, String descriptor, String resource)
+            throws IOException {
+        return createArchetype(directory, descriptorName, descriptor, resource, POM);
+    }
+
+    private static Path createArchetype(
+            Path directory, String descriptorName, String descriptor, String resource, String content)
+            throws IOException {
+        // not in the temporary directory: the generator keeps the jar open, so Windows can't delete it
+        Path archetype = Paths.get(getBasedir(), "target", directory.getFileName() + ".jar");
+        try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(archetype))) {
+            Map<String, String> entries = new LinkedHashMap<>();
+            entries.put(descriptorName, descriptor);
+            entries.put("archetype-resources/pom.xml", POM);
+            entries.put(resource, content);
+            for (Map.Entry<String, String> entry : entries.entrySet()) {
+                out.putNextEntry(new JarEntry(entry.getKey()));
+                out.write(entry.getValue().getBytes(StandardCharsets.UTF_8));
+                out.closeEntry();
+            }
+        }
+        return archetype;
+    }
+
+    private void assertNotGenerated(Path directory, Path archetype, String name) throws IOException {
+        Path output = Files.createDirectory(directory.resolve("output"));
+        ArchetypeGenerationRequest request = createArchetypeGenerationRequest("outside", ARCHETYPE_BASIC);
+        request.setOutputDirectory(output.toString());
+        ArchetypeGenerationResult result = new ArchetypeGenerationResult();
+
+        generator.generateArchetype(request, archetype.toFile(), result);
+
+        assertFalse(Files.exists(output.resolve(name)), name + " generated");
+        assertNotNull(result.getCause());
+        assertTrue(
+                result.getCause().getMessage().contains("outside the project directory"),
+                result.getCause().getMessage());
     }
 
     /** Asserts the output shared by the generated fileset archetypes. */
