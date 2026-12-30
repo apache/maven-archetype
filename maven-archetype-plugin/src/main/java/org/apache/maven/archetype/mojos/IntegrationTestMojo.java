@@ -174,6 +174,16 @@ public class IntegrationTestMojo extends AbstractMojo {
     private File testProjectsDirectory;
 
     /**
+     * Relative path of an optional Groovy script to run before building the generated project.
+     * The script receives the same bindings as the verification script, including
+     * `context.projectDir`. A false result or an exception fails the test.
+     *
+     * @since 3.4.2
+     */
+    @Parameter(property = "archetype.test.preBuildHookScript", defaultValue = "prebuild")
+    private String preBuildHookScript;
+
+    /**
      * Relative path of a cleanup/verification hook script to run after executing the build, written in Groovy. If
      * the file extension is omitted (e.g. <code>verify</code>), the plugin looks for <code>verify.groovy</code>. The
      * script sees <code>basedir</code>, <code>scriptdir</code> and <code>context</code>. If it exists for a particular
@@ -594,6 +604,11 @@ public class IntegrationTestMojo extends AbstractMojo {
 
     private void invokePostArchetypeGenerationGoals(String goals, File basedir, File goalFile, BuildLog logger)
             throws IntegrationTestFailure, IOException, MojoExecutionException {
+        Map<String, Object> context = new LinkedHashMap<>();
+        context.put("projectDir", basedir);
+        VerifyScriptRunner scripts = new VerifyScriptRunner(encoding);
+        scripts.run(goalFile.getParentFile(), preBuildHookScript, context, logger);
+
         if (!StringUtils.isBlank(goals)) {
 
             getLog().info("Invoking post-archetype-generation goals: " + goals);
@@ -664,10 +679,8 @@ public class IntegrationTestMojo extends AbstractMojo {
             getLog().info("No post-archetype-generation goals to invoke.");
         }
         // verify result
-        Map<String, Object> context = new LinkedHashMap<>();
-        context.put("projectDir", basedir);
-        // as before, the script's basedir is the test project directory, the generated project is context.projectDir
-        new VerifyScriptRunner(encoding).run(goalFile.getParentFile(), postBuildHookScript, context, logger);
+        // The script's basedir is the test directory; context.projectDir is the generated project.
+        scripts.run(goalFile.getParentFile(), postBuildHookScript, context, logger);
     }
 
     private BuildLog setupLogger(File basedir) throws IOException {
