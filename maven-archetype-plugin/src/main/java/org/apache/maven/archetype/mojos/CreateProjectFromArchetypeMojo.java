@@ -171,6 +171,13 @@ public class CreateProjectFromArchetypeMojo extends AbstractMojo implements Cont
     @Parameter(property = "filter")
     private String filter;
 
+    /**
+     * Line endings for generated, filtered files. Accepts {@code LF} or {@code CRLF}.
+     * When unset, the platform line separator is used.
+     */
+    @Parameter(property = "archetype.lineEnding")
+    private String lineEnding;
+
     @Override
     public void execute() throws MojoExecutionException {
         Properties executionProperties = session.getUserProperties();
@@ -205,7 +212,13 @@ public class CreateProjectFromArchetypeMojo extends AbstractMojo implements Cont
                 return;
             }
 
+            if (lineEnding != null && !"LF".equals(lineEnding) && !"CRLF".equals(lineEnding)) {
+                throw new MojoExecutionException("archetype.lineEnding must be LF or CRLF");
+            }
             configurator.configureArchetype(request, interactiveMode, executionProperties);
+            if (lineEnding != null) {
+                request.getProperties().setProperty("archetype.lineEnding", lineEnding);
+            }
 
             ArchetypeGenerationResult generationResult = manager.generateProjectFromArchetype(request);
 
