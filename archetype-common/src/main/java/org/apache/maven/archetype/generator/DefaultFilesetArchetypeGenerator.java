@@ -710,6 +710,19 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
                 rootDirectory);
     }
 
+    static String normalizeLineEndings(String text, String ending) {
+        if (ending == null) {
+            return StringUtils.unifyLineSeparators(text);
+        }
+        if ("LF".equals(ending)) {
+            return StringUtils.unifyLineSeparators(text, "\n");
+        }
+        if ("CRLF".equals(ending)) {
+            return StringUtils.unifyLineSeparators(text, "\r\n");
+        }
+        throw new IllegalArgumentException("archetype.lineEnding must be LF or CRLF");
+    }
+
     private void processPom(Context context, File pom, String moduleOffset)
             throws IOException, OutputFileExists, ArchetypeGenerationFailure {
         LOGGER.debug("Processing pom " + pom);
@@ -813,7 +826,7 @@ public class DefaultFilesetArchetypeGenerator implements FilesetArchetypeGenerat
 
             velocity.getEngine().mergeTemplate(templateFileName, encoding, context, stringWriter);
 
-            writer.write(StringUtils.unifyLineSeparators(stringWriter.toString()));
+            writer.write(normalizeLineEndings(stringWriter.toString(), (String) context.get("archetype.lineEnding")));
         } catch (Exception e) {
             throw new ArchetypeGenerationFailure("Error merging velocity templates: " + e.getMessage(), e);
         }
