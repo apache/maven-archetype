@@ -81,6 +81,8 @@ import org.codehaus.plexus.util.xml.XmlStreamWriter;
  * <li>a <code>goal.txt</code> file, containing a list of goals to run against the generated project (can be empty,
  * content ignored before maven-archetype-plugin 2.1),</li>
  * <li>an <code>archetype.properties</code> file, containing properties for project generation,</li>
+ * <li>an optional <code>archetype-it.properties</code> file, whose <code>buildResult</code> may be
+ * <code>success</code> (the default) or <code>failure</code> for the generated project's build,</li>
  * <li>an optional <code>reference/</code> directory containing a reference copy of the expected project created from
  * the IT.</li>
  * </ul>
@@ -654,8 +656,14 @@ public class IntegrationTestMojo extends AbstractMojo {
 
                 getLog().info("Post-archetype-generation build exit code: " + exitCode);
 
-                if (!result.success()) {
-                    throw new IntegrationTestFailure("Execution failure: exit code = " + exitCode);
+                File expectationFile = new File(goalFile.getParentFile(), "archetype-it.properties");
+                String expected = "success";
+                if (expectationFile.isFile()) {
+                    expected = loadProperties(expectationFile).getProperty("buildResult", "success");
+                }
+                if (!matchesExpectedBuildResult(expected, exitCode)) {
+                    throw new IntegrationTestFailure(
+                            "Expected build result " + expected + ", but exit code was " + exitCode);
                 }
             } catch (ExecutorException e) {
                 throw new IntegrationTestFailure("Cannot run additions goals.", e);
@@ -668,6 +676,14 @@ public class IntegrationTestMojo extends AbstractMojo {
         context.put("projectDir", basedir);
         // as before, the script's basedir is the test project directory, the generated project is context.projectDir
         new VerifyScriptRunner(encoding).run(goalFile.getParentFile(), postBuildHookScript, context, logger);
+    }
+
+    // A missing exit code means the build could not be observed, even for an expected failure.
+    static boolean matchesExpectedBuildResult(String expected, int exitCode) throws IntegrationTestFailure {
+        if (!"success".equals(expected) && !"failure".equals(expected)) {
+            throw new IntegrationTestFailure("Invalid buildResult: " + expected + " (expected success or failure)");
+        }
+        return exitCode >= 0 && ("success".equals(expected) == (exitCode == 0));
     }
 
     private BuildLog setupLogger(File basedir) throws IOException {
