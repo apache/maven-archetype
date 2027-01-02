@@ -1010,11 +1010,11 @@ public class FilesetArchetypeCreator implements ArchetypeCreator {
 
         Model pom = pomManager.readPom(FileUtils.resolveFile(basedir, Constants.ARCHETYPE_POM));
         String replacementId = pom.getArtifactId();
-        String moduleDirectory = pom.getArtifactId();
+        // the module's files are in the directory named by moduleId, which can differ from the artifactId
+        String moduleDirectory = moduleId;
 
         if (replacementId.contains(rootArtifactId)) {
             replacementId = replace(replacementId, rootArtifactId, "${rootArtifactId}");
-            moduleDirectory = replace(moduleId, rootArtifactId, "__rootArtifactId__");
         }
 
         if (moduleId.contains(rootArtifactId)) {

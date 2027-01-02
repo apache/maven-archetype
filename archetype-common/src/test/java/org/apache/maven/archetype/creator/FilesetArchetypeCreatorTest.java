@@ -321,6 +321,21 @@ public class FilesetArchetypeCreatorTest {
         assertTrue(Files.exists(integrationTest.resolve("goal.txt")));
     }
 
+    @Test
+    public void testModuleDirectoryDiffersFromArtifactId() throws Exception {
+        Archetype archetype = create("create-7");
+
+        assertTrue(Files.exists(archetype.file("one/pom.xml")));
+        assertTrue(Files.exists(archetype.file("nested/pom.xml")));
+        assertTrue(Files.exists(archetype.file("nested/two/pom.xml")));
+
+        // the descriptor must point to the directories the files are in
+        String descriptor = archetype.descriptor();
+        assertTrue(descriptor.contains("<module id=\"first\" dir=\"one\" name=\"first\""), descriptor);
+        assertTrue(descriptor.contains("<module id=\"group\" dir=\"nested\" name=\"group\""), descriptor);
+        assertTrue(descriptor.contains("<module id=\"second\" dir=\"two\" name=\"second\""), descriptor);
+    }
+
     /**
      * Creates the archetype of the project like the create-from-project goal does, without building it.
      */
